@@ -6,6 +6,7 @@ using System.Net.NetworkInformation;
 using Epsiloner.Cooldowns;
 using Newtonsoft.Json;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using WebSocketSharp;
 using WebSocketSharp.Server;
 
@@ -14,25 +15,23 @@ namespace RemoteController.WebSocket;
 public class WsServer : INotifyPropertyChanged
 {
     #region Fields
-    private EventCooldown _startCooldown;
-    private bool _isStarted;
-
-    private readonly List<WsSocket> _opened = new List<WsSocket>();
-    private readonly object _openedLock = new object();
+    private readonly EventCooldown _startCooldown;
+    private readonly List<WsSocket> _opened = [];
+    private readonly Lock _openedLock = new();
     #endregion
 
     #region Events
     /// <summary>
-    /// Event which is raised every time server gets message from client.
+    /// Event which is raised every time when server gets message from client.
     /// </summary>
-    public event EventHandler<MessageEventArgs> Message;
+    public event EventHandler<MessageEventArgs>? Message;
 
-    public event EventHandler Started;
-    public event EventHandler Stopped;
+    public event EventHandler? Started;
+    public event EventHandler? Stopped;
 
-    public event EventHandler ClientConnected;
-    public event EventHandler<CloseEventArgs> ClientDisconnected;
-    public event EventHandler AddressInUse;
+    public event EventHandler? ClientConnected;
+    public event EventHandler<CloseEventArgs>? ClientDisconnected;
+    public event EventHandler? AddressInUse;
     #endregion
 
     #region Properties
@@ -48,16 +47,15 @@ public class WsServer : INotifyPropertyChanged
 
     public bool IsStarted
     {
-        get => _isStarted;
+        get;
         private set
         {
-            var old = _isStarted;
-            _isStarted = value;
-            if (old != value)
-            {
-                RaisePropertyChanged();
-                (value ? Started : Stopped)?.Invoke(this, EventArgs.Empty);
-            }
+            if (field == value)
+                return;
+
+            field = value;
+            RaisePropertyChanged();
+            (value ? Started : Stopped)?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -72,23 +70,17 @@ public class WsServer : INotifyPropertyChanged
     #endregion
 
     #region Constructors
-    private WsServer(string path)
-    {
-        Path = path;
-    }
-
     /// <summary>
     /// Initializes web socket on specified http server.
     /// </summary>
     /// <param name="server"></param>
     /// <param name="path"></param>
     public WsServer(HttpServer server, string path)
-        : this(path)
     {
+        _startCooldown = new EventCooldown(TimeSpan.FromMilliseconds(5000), RepeatStart);
+        Path = path;
         Http = server;
-        Init();
     }
-
     #endregion
 
     #region Public methods
@@ -106,8 +98,7 @@ public class WsServer : INotifyPropertyChanged
     /// <param name="data">Data to broadcast</param>
     public void Broadcast(Message data)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
 
         var json = JsonConvert.SerializeObject(data);
         Broadcast(json);
@@ -138,8 +129,7 @@ public class WsServer : INotifyPropertyChanged
     /// <param name="completed">Action to invoke when the send is done.</param>
     public void BroadcastAsync(Message data, Action completed)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
+        ArgumentNullException.ThrowIfNull(data);
 
         var json = JsonConvert.SerializeObject(data);
         BroadcastAsync(json, completed);
@@ -190,14 +180,9 @@ public class WsServer : INotifyPropertyChanged
 
     #region Private methods
 
-    private WebSocketServiceHost GetHost()
+    private WebSocketServiceHost? GetHost()
     {
         return Http.WebSocketServices.Hosts.FirstOrDefault(x => x.Path == Path); //TODO: Review that part: it was in  && x.Type == typeof(WsSocket));
-    }
-
-    private void Init()
-    {
-        _startCooldown = new EventCooldown(TimeSpan.FromMilliseconds(5000), RepeatStart);
     }
 
     private bool Start()
@@ -270,13 +255,12 @@ public class WsServer : INotifyPropertyChanged
         socket.Message += BehaviorOnMessage;
     }
 
-    private void BehaviorOnOpened(object sender, EventArgs eventArgs)
+    private void BehaviorOnOpened(object? sender, EventArgs eventArgs)
     {
         var connectionsCountChanged = false;
         lock (_openedLock)
         {
-            var s = (WsSocket)sender;
-            if (!_opened.Contains(s))
+            if (sender is WsSocket s && !_opened.Contains(s))
             {
                 _opened.Add(s);
                 connectionsCountChanged = true;
@@ -288,35 +272,36 @@ public class WsServer : INotifyPropertyChanged
         ClientConnected?.Invoke(sender, eventArgs);
     }
 
-    private void BehaviorOnClosed(object sender, CloseEventArgs closeEventArgs)
+    private void BehaviorOnClosed(object? sender, CloseEventArgs closeEventArgs)
     {
-        var b = ((WsSocket)sender);
-        b.Closed -= BehaviorOnClosed;
-        b.Opened -= BehaviorOnOpened;
-        b.Message -= BehaviorOnMessage;
+        if (sender is WsSocket b)
+        {
+            b.Closed -= BehaviorOnClosed;
+            b.Opened -= BehaviorOnOpened;
+            b.Message -= BehaviorOnMessage;
+        }
 
         ClientDisconnected?.Invoke(sender, closeEventArgs);
 
         bool connectionsCountChanged;
         lock (_openedLock)
         {
-            var s = (WsSocket)sender;
-            connectionsCountChanged = _opened.Remove(s);
+            connectionsCountChanged = _opened.Remove((sender as WsSocket)!);
         }
         if (connectionsCountChanged)
             RaisePropertyChanged(nameof(ConnectionsCount));
     }
 
-    private void BehaviorOnMessage(object sender, MessageEventArgs e)
+    private void BehaviorOnMessage(object? sender, MessageEventArgs e)
     {
         Message?.Invoke(sender, e);
     }
 
     #endregion
 
-    public event PropertyChangedEventHandler PropertyChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
-    protected virtual void RaisePropertyChanged([CallerMemberName] string propertyName = null)
+    protected virtual void RaisePropertyChanged([CallerMemberName] string propertyName = null!)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }

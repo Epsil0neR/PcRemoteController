@@ -1,19 +1,21 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Newtonsoft.Json;
 using WebSocketSharp;
+using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 
 namespace RemoteController.WebSocket;
 
 public class WsService
 {
-    private readonly Dictionary<string, Type> _actionNameToDataType = new();
-    private readonly object _actionFiltersLock = new();
-    private readonly List<Func<Message, bool>> _actionFilters = new();
-    private readonly Dictionary<string, List<Action<Message>>> _handlers = new();
+    private readonly Dictionary<string, Type> _actionNameToDataType = [];
+    private readonly Lock _actionFiltersLock = new();
+    private readonly List<Func<Message, bool>> _actionFilters = [];
+    private readonly Dictionary<string, List<Action<Message>>> _handlers = [];
 
-    public event EventHandler<Message> UnhandledMessage;
+    public event EventHandler<Message>? UnhandledMessage;
 
     public WsServer Server { get; }
     public ILogger<WsService> Logger { get; }
@@ -49,13 +51,16 @@ public class WsService
     /// <returns></returns>
     public bool RegisterDataTypeForAction(string actionName, Type dataType, bool force = false)
     {
-        if (string.IsNullOrEmpty(actionName))
-            throw new ArgumentNullException(nameof(actionName));
-        if (dataType == null)
-            throw new ArgumentNullException(nameof(dataType));
+        ArgumentException.ThrowIfNullOrWhiteSpace(actionName);
+        ArgumentNullException.ThrowIfNull(dataType);
 
         actionName = actionName.ToLowerInvariant();
-        if (force || !_actionNameToDataType.ContainsKey(actionName))
+        if (_actionNameToDataType.TryAdd(actionName, dataType))
+        {
+            return true;
+        }
+
+        if (force)
         {
             _actionNameToDataType[actionName] = dataType;
             return true;
@@ -73,13 +78,12 @@ public class WsService
     {
         if (string.IsNullOrEmpty(actionName))
             throw new ArgumentNullException(nameof(actionName));
-        if (handler == null)
-            throw new ArgumentNullException(nameof(handler));
+        ArgumentNullException.ThrowIfNull(handler);
 
         var k = actionName.ToLowerInvariant();
         if (!_handlers.TryGetValue(k, out var handlers))
         {
-            handlers = new();
+            handlers = [];
             _handlers[k] = handlers;
         }
 
@@ -95,8 +99,7 @@ public class WsService
     {
         if (string.IsNullOrEmpty(actionName))
             throw new ArgumentNullException(nameof(actionName));
-        if (handler == null)
-            throw new ArgumentNullException(nameof(handler));
+        ArgumentNullException.ThrowIfNull(handler);
 
         var k = actionName.ToLowerInvariant();
         if (_handlers.TryGetValue(k, out var handlers))
@@ -112,8 +115,7 @@ public class WsService
     /// <param name="filter"></param>
     public void AddActionFilter(Func<Message, bool> filter)
     {
-        if (filter == null)
-            throw new ArgumentNullException(nameof(filter));
+        ArgumentNullException.ThrowIfNull(filter);
 
         lock (_actionFiltersLock)
         {
@@ -128,8 +130,7 @@ public class WsService
     /// <returns></returns>
     public bool RemoveActionFilter(Func<Message, bool> filter)
     {
-        if (filter == null)
-            throw new ArgumentNullException(nameof(filter));
+        ArgumentNullException.ThrowIfNull(filter);
 
         lock (_actionFiltersLock)
         {
@@ -140,16 +141,19 @@ public class WsService
 
     private void ServerOnMessage(object? sender, MessageEventArgs evt)
     {
-        var socket = (WsSocket)sender;
+        if (sender is not WsSocket socket)
+            return;
+
         try
         {
             var msgOrig = JsonConvert.DeserializeObject<Message>(evt.Data);
-            var actionName = msgOrig.ActionName?.ToLowerInvariant();
+            if (msgOrig is null)
+                return;
 
+            var actionName = msgOrig.ActionName?.ToLowerInvariant() ?? string.Empty;
             var msg = msgOrig;
-            if (_actionNameToDataType.ContainsKey(actionName))
+            if (_actionNameToDataType.TryGetValue(actionName, out var type))
             {
-                var type = _actionNameToDataType[actionName];
                 var data = DeserializeData(msgOrig.Data, type);
                 msg = new(socket)
                 {
@@ -184,7 +188,9 @@ public class WsService
             };
             var text = JsonConvert.SerializeObject(message);
             socket.Send(text);
-            Logger.LogError(e, $"Failed to handle WebSocket message: {evt.Data}");
+
+            if (Logger.IsEnabled(LogLevel.Error))
+                Logger.LogError(e, "Failed to handle WebSocket message: {Data}", evt.Data);
         }
     }
 
@@ -194,17 +200,19 @@ public class WsService
     /// <param name="data"></param>
     /// <param name="type"></param>
     /// <returns></returns>
-    private static object DeserializeData(object data, Type type)
+    private static object? DeserializeData(object? data, Type type)
     {
-        if (data == null)
-            return type.IsValueType ? Activator.CreateInstance(type) : null;
+        if (data is null)
+            return type.IsValueType 
+                ? Activator.CreateInstance(type) 
+                : null;
 
         if (type.IsInstanceOfType(data))
             return data;
 
         try
         {
-            return JsonConvert.DeserializeObject(data.ToString(), type);
+            return JsonConvert.DeserializeObject(data.ToString() ?? string.Empty, type);
         }
         catch (JsonReaderException)
         {

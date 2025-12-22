@@ -1,10 +1,37 @@
-﻿<Page
+﻿<cc:PageWithHeaderContent
     x:Class="RemoteController.WinUi.Views.Pages.CommandsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:cc="using:RemoteController.WinUi.Controls.Controls"
+    xmlns:ui="using:CommunityToolkit.WinUI.UI"
+    xmlns:winUi="using:CommunityToolkit.Labs.WinUI"
     mc:Ignorable="d">
-
-    <Grid x:Name="ContentArea" />
-</Page>
+    <cc:PageWithHeaderContent.Resources>
+    </cc:PageWithHeaderContent.Resources>
+    <ListView
+        ItemsSource="{x:Bind ViewModel.Numbers, Mode=OneWay}">
+        <ListView.Footer>
+            <winUi:SettingsExpander
+                HeaderIcon="{ui:FontIcon Glyph=&#xE710;}"
+                Header="Create new group"
+                IsExpanded="{x:Bind ViewModel.IsNewGroupExpanded, Mode=TwoWay}"
+                Description="Create a new commands group."
+                Margin="0 0 0 20">
+                <winUi:SettingsExpander.Items>
+                    <winUi:SettingsCard 
+                        Header="Group name">
+                        <TextBox 
+                            Text="{x:Bind ViewModel.NewGroupName, Mode=TwoWay}"
+                            MinWidth="250"/>
+                    </winUi:SettingsCard>
+                    <winUi:SettingsCard
+                        Header="Create new group"
+                        IsClickEnabled="True"
+                        Command="{x:Bind ViewModel.CreateNewGroupCommand}"/>
+                </winUi:SettingsExpander.Items>
+            </winUi:SettingsExpander>
+        </ListView.Footer>
+    </ListView>
+</cc:PageWithHeaderContent>

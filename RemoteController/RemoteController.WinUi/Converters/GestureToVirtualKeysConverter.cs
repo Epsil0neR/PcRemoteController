@@ -1,5 +1,5 @@
 ﻿using Windows.System;
-using Epsiloner.Helpers;
+using Epsiloner.Extensions;
 using Epsiloner.WinUi.Gestures;
 using Microsoft.UI.Xaml.Data;
 

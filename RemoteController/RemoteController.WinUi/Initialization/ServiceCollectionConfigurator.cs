@@ -225,7 +225,7 @@ internal static class Factories
         var token = msg.Data?.ToString();
 
         // Check if sender already authenticated - in that case return error message to sender and exit message handler.
-        if (auth.IsAuthorized(msg.Sender.AuthToken))
+        if (auth.IsAuthorized(msg.Sender?.AuthToken))
         {
             var m = new Message
             {
@@ -234,7 +234,7 @@ internal static class Factories
                 Data = "Already authenticated connection.",
                 Type = MessageType.Error
             };
-            msg.Sender.Send(m);
+            msg.Sender!.Send(m);
             return;
         }
 
