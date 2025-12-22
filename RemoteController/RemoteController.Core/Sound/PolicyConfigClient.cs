@@ -141,39 +141,42 @@ public enum ERole
 
 public class PolicyConfigClient
 {
-    private readonly IPolicyConfig _PolicyConfig;
-    private readonly IPolicyConfigVista _PolicyConfigVista;
-    private readonly IPolicyConfig10 _PolicyConfig10;
+    private readonly IPolicyConfig? _policyConfig;
+    private readonly IPolicyConfigVista? _policyConfigVista;
+    private readonly IPolicyConfig10? _policyConfig10;
 
     public PolicyConfigClient()
     {
         var policyConfigClient = new _PolicyConfigClient();
-        _PolicyConfig = policyConfigClient as IPolicyConfig;
-        if (_PolicyConfig != null)
+        // ReSharper disable once SuspiciousTypeConversion.Global
+        _policyConfig = policyConfigClient as IPolicyConfig;
+        if (_policyConfig != null)
             return;
 
-        _PolicyConfigVista = policyConfigClient as IPolicyConfigVista;
-        if (_PolicyConfigVista != null)
+        // ReSharper disable once SuspiciousTypeConversion.Global
+        _policyConfigVista = policyConfigClient as IPolicyConfigVista;
+        if (_policyConfigVista != null)
             return;
 
-        _PolicyConfig10 = policyConfigClient as IPolicyConfig10;
+        // ReSharper disable once SuspiciousTypeConversion.Global
+        _policyConfig10 = policyConfigClient as IPolicyConfig10;
     }
 
-    public void SetDefaultEndpoint(string devID, ERole eRole)
+    public void SetDefaultEndpoint(string devId, ERole eRole)
     {
-        if (_PolicyConfig != null)
+        if (_policyConfig != null)
         {
-            Marshal.ThrowExceptionForHR(_PolicyConfig.SetDefaultEndpoint(devID, eRole));
+            Marshal.ThrowExceptionForHR(_policyConfig.SetDefaultEndpoint(devId, eRole));
             return;
         }
-        if (_PolicyConfigVista != null)
+        if (_policyConfigVista != null)
         {
-            Marshal.ThrowExceptionForHR(_PolicyConfigVista.SetDefaultEndpoint(devID, eRole));
+            Marshal.ThrowExceptionForHR(_policyConfigVista.SetDefaultEndpoint(devId, eRole));
             return;
         }
-        if (_PolicyConfig10 != null)
+        if (_policyConfig10 != null)
         {
-            Marshal.ThrowExceptionForHR(_PolicyConfig10.SetDefaultEndpoint(devID, eRole));
+            Marshal.ThrowExceptionForHR(_policyConfig10.SetDefaultEndpoint(devId, eRole));
         }
     }
 }

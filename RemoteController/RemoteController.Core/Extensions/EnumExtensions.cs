@@ -9,7 +9,7 @@ public static class EnumExtensions
     public static string ToDescription(this Enum @enum)
     {
         var rv = @enum.ToString();
-        FieldInfo fieldInfo = @enum.GetType().GetField(rv);
+        var fieldInfo = @enum.GetType().GetField(rv);
 
         var attrs = fieldInfo?.GetCustomAttributes(false);
         if (attrs == null || attrs.Length == 0)

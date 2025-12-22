@@ -10,7 +10,7 @@ public interface IWsSocket
     /// <summary>
     /// Authentication token.
     /// </summary>
-    string AuthToken { get; }
+    string? AuthToken { get; }
 
     /// <summary>
     /// Indicates if connection is authenticated.

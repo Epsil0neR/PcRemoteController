@@ -7,11 +7,11 @@ namespace RemoteController.WebSocket;
 
 internal class WsSocket : WebSocketBehavior, IWsSocket
 {
-    public event EventHandler<MessageEventArgs> Message;
-    public event EventHandler<CloseEventArgs> Closed;
-    public event EventHandler Opened;
+    public event EventHandler<MessageEventArgs>? Message;
+    public event EventHandler<CloseEventArgs>? Closed;
+    public event EventHandler? Opened;
 
-    public string AuthToken { get; private set; }
+    public string? AuthToken { get; private set; }
     public bool IsAuthenticated { get; private set; }
 
     protected override void OnMessage(MessageEventArgs e)

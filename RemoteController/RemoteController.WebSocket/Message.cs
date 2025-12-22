@@ -17,12 +17,12 @@ public class Message
     /// <summary>
     /// Message hash
     /// </summary>
-    public string Hash { get; set; }
+    public string? Hash { get; set; }
 
     /// <summary>
     /// Action name this message is related to.
     /// </summary>
-    public string ActionName { get; set; }
+    public string? ActionName { get; set; }
 
     /// <summary>
     /// Message data.
@@ -33,7 +33,7 @@ public class Message
     /// Socket which sent this message. (This data does not travel over web sockets)
     /// </summary>
     [JsonIgnore]
-    public IWsSocket Sender { get; internal set; }
+    public IWsSocket? Sender { get; internal set; }
     #endregion
 
     #region Constructors
