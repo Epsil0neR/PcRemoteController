@@ -1,0 +1,65 @@
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Default Color Palette -->
+    
+    <!-- Primary Colors -->
+    <SolidColorBrush x:Key="Primary.Background" Color="#0078D4" />
+    <SolidColorBrush x:Key="Primary.Foreground" Color="#FFFFFF" />
+    
+    <!-- Secondary Colors -->
+    <SolidColorBrush x:Key="Secondary.Background" Color="#6C757D" />
+    <SolidColorBrush x:Key="Secondary.Foreground" Color="#FFFFFF" />
+
+    <!-- Button State Colors -->
+    
+    <!-- Default State -->
+    <SolidColorBrush x:Key="Button.Background.Default" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="Button.BorderBrush.Default" Color="#E0E0E0" />
+    <SolidColorBrush x:Key="Button.Foreground.Default" Color="#000000" />
+    
+    <!-- Hover State -->
+    <SolidColorBrush x:Key="Button.Background.Hover" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="Button.BorderBrush.Hover" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="Button.Foreground.Hover" Color="#000000" />
+    
+    <!-- Pressed State -->
+    <SolidColorBrush x:Key="Button.Background.Pressed" Color="#D0D0D0" />
+    <SolidColorBrush x:Key="Button.BorderBrush.Pressed" Color="#B0B0B0" />
+    <SolidColorBrush x:Key="Button.Foreground.Pressed" Color="#000000" />
+    
+    <!-- Checked State -->
+    <SolidColorBrush x:Key="Button.Background.Checked" Color="#0078D4" />
+    <SolidColorBrush x:Key="Button.BorderBrush.Checked" Color="#005A9E" />
+    <SolidColorBrush x:Key="Button.Foreground.Checked" Color="#FFFFFF" />
+    
+    <!-- Disabled State -->
+    <SolidColorBrush x:Key="Button.Background.Disabled" Color="#F5F5F5" />
+    <SolidColorBrush x:Key="Button.BorderBrush.Disabled" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="Button.Foreground.Disabled" Color="#9E9E9E" />
+
+    <!-- Status Colors -->
+    
+    <!-- Info Status -->
+    <SolidColorBrush x:Key="Status.Info.Light" Color="#E3F2FD" />
+    <SolidColorBrush x:Key="Status.Info.Main" Color="#2196F3" />
+    <SolidColorBrush x:Key="Status.Info.Dark" Color="#1976D2" />
+    
+    <!-- Warning Status -->
+    <SolidColorBrush x:Key="Status.Warning.Light" Color="#FFF3E0" />
+    <SolidColorBrush x:Key="Status.Warning.Main" Color="#FF9800" />
+    <SolidColorBrush x:Key="Status.Warning.Dark" Color="#F57C00" />
+    
+    <!-- Error Status -->
+    <SolidColorBrush x:Key="Status.Error.Light" Color="#FFEBEE" />
+    <SolidColorBrush x:Key="Status.Error.Main" Color="#F44336" />
+    <SolidColorBrush x:Key="Status.Error.Dark" Color="#D32F2F" />
+    
+    <!-- Success Status -->
+    <SolidColorBrush x:Key="Status.Success.Light" Color="#E8F5E9" />
+    <SolidColorBrush x:Key="Status.Success.Main" Color="#4CAF50" />
+    <SolidColorBrush x:Key="Status.Success.Dark" Color="#388E3C" />
+
+</ResourceDictionary>
+
