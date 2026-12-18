@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Runtime.InteropServices;
 using WindowsInput;
@@ -15,7 +15,7 @@ public class KeyboardManipulation : TypedManipulation<IKeyboardSimulator>
         else
         {
             var c = string.IsNullOrEmpty(param) ? ' ' : param[0];
-            var s = VkKeyScan(c);
+            var s = user32dll.VkKeyScan(c);
             key = (VirtualKeyCode) s;
             if (Enum.IsDefined(typeof(VirtualKeyCode), key))
                 simulator.KeyPress(key);
@@ -29,7 +29,7 @@ public class KeyboardManipulation : TypedManipulation<IKeyboardSimulator>
         else
         {
             var c = string.IsNullOrEmpty(param) ? ' ' : param[0];
-            var s = VkKeyScan(c);
+            var s = user32dll.VkKeyScan(c);
             key = (VirtualKeyCode)s;
             if (Enum.IsDefined(typeof(VirtualKeyCode), key))
                 simulator.KeyDown(key);
@@ -43,7 +43,7 @@ public class KeyboardManipulation : TypedManipulation<IKeyboardSimulator>
         else
         {
             var c = string.IsNullOrEmpty(param) ? ' ' : param[0];
-            var s = VkKeyScan(c);
+            var s = user32dll.VkKeyScan(c);
             key = (VirtualKeyCode)s;
             if (Enum.IsDefined(typeof(VirtualKeyCode), key))
                 simulator.KeyUp(key);
@@ -81,7 +81,4 @@ public class KeyboardManipulation : TypedManipulation<IKeyboardSimulator>
             return (simulator, s) => simulator.ModifiedKeyStroke(modifiers, key);
         return (simulator, s) => simulator.KeyPress(key);
     }
-
-    [DllImport("user32.dll")]
-    public static extern short VkKeyScan(char ch);
 }

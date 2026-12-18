@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Runtime.InteropServices;
 
 namespace RemoteController;
@@ -28,4 +28,6 @@ public static class user32dll
     public static extern IntPtr LoadKeyboardLayout(string pwszKLID, uint Flags);
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     public static extern bool SystemParametersInfo(uint uiAction, uint uiParam, ref uint pvParam, uint fWinIni);
+    [DllImport("user32.dll")]
+    public static extern short VkKeyScan(char ch);
 }

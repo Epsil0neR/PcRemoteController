@@ -1,4 +1,4 @@
-﻿using Epsiloner.Cooldowns;
+using Epsiloner.Cooldowns;
 using NAudio.CoreAudioApi;
 using System;
 using System.Collections.Generic;
@@ -97,7 +97,7 @@ public sealed class SoundInformer : BaseInformer
 
             changedInput,
             Set(ref _inputVolume, (int)(input.AudioEndpointVolume.MasterVolumeLevelScalar * 100)),
-            Set(ref _inputIsMuted, output.AudioEndpointVolume.Mute),
+            Set(ref _inputIsMuted, input.AudioEndpointVolume.Mute),
             SetList(ref _inputDeviceList, inputList.Select(ToDevice)),
         };
 

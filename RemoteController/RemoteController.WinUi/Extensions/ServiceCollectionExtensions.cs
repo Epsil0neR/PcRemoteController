@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace RemoteController.WinUi.Extensions;
 
@@ -35,7 +35,7 @@ public static class ServiceCollectionExtensions
         where THostedService : class, TService, IHostedService
     {
         services.AddSingleton<THostedService>();
-        services.AddSingleton<TService, THostedService>();
+        services.AddSingleton<TService>(p => p.GetRequiredService<THostedService>());
         services.AddSingleton<IHostedService>(p => p.GetRequiredService<THostedService>());
 
         return services;
