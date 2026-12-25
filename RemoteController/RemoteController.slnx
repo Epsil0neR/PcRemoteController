@@ -1,0 +1,42 @@
+<Solution>
+  <Configurations>
+    <Platform Name="Any CPU" />
+    <Platform Name="arm64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Folder Name="/Angular/">
+    <Project Path="RemoteController.Client/RemoteController.Client.csproj" />
+  </Folder>
+  <Folder Name="/Libs/">
+    <Project Path="../../Epsiloner-libs/src/Epsiloner.Core/Epsiloner.Core.csproj" />
+    <Project Path="../../Epsiloner-libs/src/Epsiloner.WinUi.Core/Epsiloner.WinUi.Core.csproj" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path="nuget.config" />
+  </Folder>
+  <Folder Name="/Tests/">
+    <Project Path="RemoteController.WinUi.Tests.MSTest/RemoteController.WinUi.Tests.MSTest.csproj">
+      <Platform Solution="*|Any CPU" Project="x64" />
+      <Platform Solution="*|arm64" Project="arm64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Platform Solution="*|x86" Project="x86" />
+    </Project>
+  </Folder>
+  <Project Path="RemoteController.Core/RemoteController.Core.csproj" />
+  <Project Path="RemoteController.Informer/RemoteController.Informer.csproj" />
+  <Project Path="RemoteController.Manipulator/RemoteController.Manipulator.csproj" />
+  <Project Path="RemoteController.WebSocket/RemoteController.WebSocket.csproj" />
+  <Project Path="RemoteController.WinUi.Core/RemoteController.WinUi.Core.csproj">
+    <Platform Solution="*|arm64" Project="arm64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+  </Project>
+  <Project Path="RemoteController.WinUi/RemoteController.WinUi.csproj">
+    <Platform Solution="*|Any CPU" Project="x64" />
+    <Platform Solution="*|arm64" Project="arm64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+    <Deploy />
+  </Project>
+</Solution>
