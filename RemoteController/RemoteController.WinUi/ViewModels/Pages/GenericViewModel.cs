@@ -1,6 +1,6 @@
 ﻿using System.Windows.Input;
-using RemoteController.WebSocket;
 using RemoteController.WinUi.Core.Options;
+using RemoteController.WinUi.HostedServices;
 using RemoteController.WinUi.Models;
 using RemoteController.WinUi.Utils;
 
@@ -9,24 +9,25 @@ namespace RemoteController.WinUi.ViewModels.Pages;
 public class GenericViewModel : ObservableObject
 {
     private readonly IWritableOptions<ServerOptions> _serverOptions;
+    private readonly WebHosting _webHosting;
+    private readonly DispatcherQueue _dispatcher;
     private bool _autoStartup;
-
-    public WsServer Server { get; }
 
     public GenericViewModel(
         IWritableOptions<ServerOptions> serverOptions,
-        WsServer server
+        WebHosting webHosting,
+        DispatcherQueue dispatcher
         )
     {
         _serverOptions = serverOptions;
         _autoStartup = WindowsUtils.IsAutoStartupEnabled();
-        Server = server;
+        _webHosting = webHosting;
+        _dispatcher = dispatcher;
 
         ToggleAutoStartupCommand = new RelayCommand(ToggleAutoStartup);
         UndoPortChangeCommand = new RelayCommand(UndoPortChange);
 
-        Server.Started += ServerOnStartedStopped;
-        Server.Stopped += ServerOnStartedStopped;
+        _webHosting.StateChanged += WebHostingOnStateChanged;
     }
 
     public ICommand ToggleAutoStartupCommand { get; }
@@ -48,18 +49,25 @@ public class GenericViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Also true while server is retrying to start, so user is able to cancel that.
+    /// </summary>
     public bool IsServerRunning
     {
-        get => Server.IsStarted;
+        get => _webHosting.IsRunning || _webHosting.LastError is not null;
         set
         {
-            if (value)
-                Server.StartServer();
-            else
-                Server.StopServer();
-            OnPropertyChanged();
+            if (value == IsServerRunning)
+                return;
+
+            // State is updated by WebHosting.StateChanged event.
+            _ = Task.Run(value ? _webHosting.StartServerAsync : _webHosting.StopServerAsync);
         }
     }
+
+    public string ServerError => _webHosting.LastError is { } error
+        ? $"Failed to start, retrying: {error}"
+        : string.Empty;
 
     public bool IsServerStartsWithApp
     {
@@ -82,7 +90,7 @@ public class GenericViewModel : ObservableObject
         }
     }
 
-    public bool IsServerPortChanged => ServerPort != Server.Http.Port;
+    public bool IsServerPortChanged => _webHosting.CurrentPort is { } port && ServerPort != port;
 
     private void ToggleAutoStartup()
     {
@@ -91,11 +99,17 @@ public class GenericViewModel : ObservableObject
 
     private void UndoPortChange()
     {
-        ServerPort = Server.Http.Port;
+        if (_webHosting.CurrentPort is { } port)
+            ServerPort = port;
     }
 
-    private void ServerOnStartedStopped(object? sender, EventArgs e)
+    private void WebHostingOnStateChanged(object? sender, EventArgs e)
     {
-        OnPropertyChanged(nameof(IsServerRunning));
+        _dispatcher.TryEnqueue(() =>
+        {
+            OnPropertyChanged(nameof(IsServerRunning));
+            OnPropertyChanged(nameof(ServerError));
+            OnPropertyChanged(nameof(IsServerPortChanged));
+        });
     }
 }

@@ -1,6 +1,4 @@
-﻿using System;
-
-namespace RemoteController.WebSocket;
+﻿namespace RemoteController.WebSocket;
 
 /// <summary>
 /// Socket which is associated only with 1 web socket client.
@@ -18,17 +16,15 @@ public interface IWsSocket
     bool IsAuthenticated { get;  }
 
     /// <summary>
-    /// Sends data to client.
+    /// Indicates if connection is open.
+    /// </summary>
+    bool IsOpen { get; }
+
+    /// <summary>
+    /// Queues data to be sent to client.
     /// </summary>
     /// <param name="data"></param>
     void Send(Message data);
-
-    /// <summary>
-    /// Sends data to client.
-    /// </summary>
-    /// <param name="data"></param>
-    /// <param name="completed"></param>
-    void SendAsync(Message data, Action<bool> completed);
 
     /// <summary>
     /// Authentication token for WebSocket.

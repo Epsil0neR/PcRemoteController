@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Newtonsoft.Json;
-using WebSocketSharp;
-using LogLevel = Microsoft.Extensions.Logging.LogLevel;
 
 namespace RemoteController.WebSocket;
 
@@ -139,14 +137,14 @@ public class WsService
     }
 
 
-    private void ServerOnMessage(object? sender, MessageEventArgs evt)
+    private void ServerOnMessage(object? sender, string text)
     {
         if (sender is not WsSocket socket)
             return;
 
         try
         {
-            var msgOrig = JsonConvert.DeserializeObject<Message>(evt.Data);
+            var msgOrig = JsonConvert.DeserializeObject<Message>(text);
             if (msgOrig is null)
                 return;
 
@@ -186,11 +184,10 @@ public class WsService
                 Type = MessageType.Response,
                 Data = "Received unknown data."
             };
-            var text = JsonConvert.SerializeObject(message);
-            socket.Send(text);
+            socket.Send(message);
 
             if (Logger.IsEnabled(LogLevel.Error))
-                Logger.LogError(e, "Failed to handle WebSocket message: {Data}", evt.Data);
+                Logger.LogError(e, "Failed to handle WebSocket message: {Data}", text);
         }
     }
 

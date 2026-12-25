@@ -97,6 +97,10 @@ public partial class App
 #else
                     .MinimumLevel.Information()
 #endif
+                    // Web server logs every request on Information level.
+                    .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+                    // Start and stop failures are already logged by App and WebHosting. Host would log them on every retry.
+                    .MinimumLevel.Override("Microsoft.Extensions.Hosting.Internal.Host", Serilog.Events.LogEventLevel.Fatal)
                     .WriteTo.File("Logs/All.log", fileSizeLimitBytes: 100*1024*1024) //Limit: 100 Mb
                     //.ReadFrom.Configuration(context.Configuration)
                     ;

@@ -1,63 +1,37 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
-using System.Net.NetworkInformation;
-using Epsiloner.Cooldowns;
-using Newtonsoft.Json;
-using System.Runtime.CompilerServices;
+using System.Text;
 using System.Threading;
-using WebSocketSharp;
-using WebSocketSharp.Server;
+using System.Threading.Tasks;
+using Newtonsoft.Json;
+using NetWebSocket = System.Net.WebSockets.WebSocket;
 
 namespace RemoteController.WebSocket;
 
-public class WsServer : INotifyPropertyChanged
+/// <summary>
+/// Tracks all active web socket connections. Does not know anything about HTTP server which accepts them.
+/// </summary>
+public class WsServer
 {
-    #region Fields
-    private readonly EventCooldown _startCooldown;
-    private readonly List<WsSocket> _opened = [];
+    private readonly Dictionary<WsSocket, Task> _opened = [];
     private readonly Lock _openedLock = new();
-    #endregion
 
-    #region Events
     /// <summary>
     /// Event which is raised every time when server gets message from client.
+    /// Sender is <see cref="IWsSocket"/>, argument is raw message text.
     /// </summary>
-    public event EventHandler<MessageEventArgs>? Message;
+    public event EventHandler<string>? Message;
 
-    public event EventHandler? Started;
-    public event EventHandler? Stopped;
-
+    /// <summary>
+    /// Sender is <see cref="IWsSocket"/>.
+    /// </summary>
     public event EventHandler? ClientConnected;
-    public event EventHandler<CloseEventArgs>? ClientDisconnected;
-    public event EventHandler? AddressInUse;
-    #endregion
-
-    #region Properties
-    /// <summary>
-    /// Path for neptune web socket.
-    /// </summary>
-    public string Path { get; }
 
     /// <summary>
-    /// Parent HTTP server.
+    /// Sender is <see cref="IWsSocket"/>.
     /// </summary>
-    public HttpServer Http { get; }
-
-    public bool IsStarted
-    {
-        get;
-        private set
-        {
-            if (field == value)
-                return;
-
-            field = value;
-            RaisePropertyChanged();
-            (value ? Started : Stopped)?.Invoke(this, EventArgs.Empty);
-        }
-    }
+    public event EventHandler? ClientDisconnected;
 
     public int ConnectionsCount
     {
@@ -67,31 +41,37 @@ public class WsServer : INotifyPropertyChanged
                 return _opened.Count;
         }
     }
-    #endregion
 
-    #region Constructors
+    public IEnumerable<IWsSocket> GetConnections() => GetSockets();
+
     /// <summary>
-    /// Initializes web socket on specified http server.
+    /// Handles accepted web socket. Returned task completes when connection is closed.
     /// </summary>
-    /// <param name="server"></param>
-    /// <param name="path"></param>
-    public WsServer(HttpServer server, string path)
+    /// <param name="webSocket">Accepted web socket.</param>
+    /// <param name="cancellationToken">Aborts connection when cancelled.</param>
+    public async Task HandleAsync(NetWebSocket webSocket, CancellationToken cancellationToken)
     {
-        _startCooldown = new EventCooldown(TimeSpan.FromMilliseconds(5000), RepeatStart);
-        Path = path;
-        Http = server;
-    }
-    #endregion
-
-    #region Public methods
-
-    public IEnumerable<IWsSocket> GetConnections()
-    {
+        var socket = new WsSocket(webSocket);
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        socket.Message += SocketOnMessage;
         lock (_openedLock)
-            return _opened.ToList();
+            _opened.Add(socket, completion.Task);
+
+        try
+        {
+            ClientConnected?.Invoke(socket, EventArgs.Empty);
+            await socket.RunAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            socket.Message -= SocketOnMessage;
+            lock (_openedLock)
+                _opened.Remove(socket);
+            completion.SetResult();
+            ClientDisconnected?.Invoke(socket, EventArgs.Empty);
+        }
     }
 
-    #region Broadcast
     /// <summary>
     /// Broadcasts data to all connected clients.
     /// </summary>
@@ -100,209 +80,40 @@ public class WsServer : INotifyPropertyChanged
     {
         ArgumentNullException.ThrowIfNull(data);
 
-        var json = JsonConvert.SerializeObject(data);
-        Broadcast(json);
-    }
-
-    /// <summary>
-    /// Broadcasts data to all connected clients.
-    /// </summary>
-    /// <param name="data">Data to broadcast</param>
-    public void Broadcast(string data)
-    {
-        GetHost()?.Sessions.Broadcast(data);
-    }
-
-    /// <summary>
-    /// Broadcasts data to all connected clients.
-    /// </summary>
-    /// <param name="data">Data to broadcast</param>
-    public void Broadcast(Byte[] data)
-    {
-        GetHost()?.Sessions.Broadcast(data);
-    }
-
-    /// <summary>
-    /// Broadcasts data to all connected clients.
-    /// </summary>
-    /// <param name="data">Data to broadcast</param>
-    /// <param name="completed">Action to invoke when the send is done.</param>
-    public void BroadcastAsync(Message data, Action completed)
-    {
-        ArgumentNullException.ThrowIfNull(data);
-
-        var json = JsonConvert.SerializeObject(data);
-        BroadcastAsync(json, completed);
-    }
-
-    /// <summary>
-    /// Broadcasts data to all connected clients.
-    /// </summary>
-    /// <param name="data">Data to broadcast</param>
-    /// <param name="completed">Action to invoke when the send is done.</param>
-    public void BroadcastAsync(string data, Action completed)
-    {
-        GetHost()?.Sessions.BroadcastAsync(data, completed);
-    }
-
-    /// <summary>
-    /// Broadcasts data to all connected clients.
-    /// </summary>
-    /// <param name="data">Data to broadcast</param>
-    /// <param name="completed">Action to invoke when the send is done.</param>
-    public void BroadcastAsync(byte[] data, Action completed)
-    {
-        GetHost()?.Sessions.BroadcastAsync(data, completed);
-    }
-
-    /// <summary>
-    /// Starts server if not started yet.
-    /// NOTE: Server starts automatically when created, but in case IP address and PORT is in use, server won't start.
-    /// </summary>
-    /// <returns></returns>
-    #endregion
-
-    //TODO: Add documentation
-    public bool StartServer()
-    {
-        if (!IsStarted)
-            _startCooldown.Now();
-        return IsStarted;
-    }
-
-    //TODO: Add documentation
-    public void StopServer()
-    {
-        Http.Stop(CloseStatusCode.Normal, "Requested to stop server.");
-        IsStarted = false;
-    }
-    #endregion
-
-    #region Private methods
-
-    private WebSocketServiceHost? GetHost()
-    {
-        return Http.WebSocketServices.Hosts.FirstOrDefault(x => x.Path == Path); //TODO: Review that part: it was in  && x.Type == typeof(WsSocket));
-    }
-
-    private bool Start()
-    {
-        if (IsStarted)
-            return true;
-
-        if (!Http.IsListening)
-        {
-            //Check address usage only if server is not listening.
-            if (IsIpAddressInUse())
-                return false;
-
-            try
-            {
-                Http.Start();
-            }
-            catch (Exception)
-            {
-                return false;
-            }
-        }
-
-        if (Http.WebSocketServices.Paths.Contains(Path, StringComparer.InvariantCultureIgnoreCase))
-        {
-            //TODO: Path already in use. What shall we do in that case?
-            IsStarted = true;
-        }
-        else
-        {
-            Http.AddWebSocketService<WsSocket>(Path, InitSocket);
-            IsStarted = true;
-        }
-
-        return IsStarted;
-    }
-
-    private void RepeatStart()
-    {
-        if (IsStarted || Start())
+        var sockets = GetSockets();
+        if (sockets.Count == 0)
             return;
 
-        _startCooldown.Accumulate();
+        var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(data));
+        foreach (var socket in sockets)
+            socket.Send(bytes);
     }
 
     /// <summary>
-    /// Checks if IP address with port is in use by any server.
+    /// Gracefully closes all connections. Connections that are not closed within <paramref name="timeout"/> are aborted.
     /// </summary>
-    /// <returns></returns>
-    private bool IsIpAddressInUse()
+    public async Task CloseAllAsync(TimeSpan timeout)
     {
-        //https://stackoverflow.com/questions/570098/in-c-how-to-check-if-a-tcp-port-is-available
-        var ipGlobalProperties = IPGlobalProperties.GetIPGlobalProperties();
-        var tcpConnInfoArray = ipGlobalProperties.GetActiveTcpConnections();
-        var ipInUse = tcpConnInfoArray.Any(info =>
-            (info.LocalEndPoint.Port == Http.Port && info.LocalEndPoint.Address.Equals(Http.Address)) ||
-            (info.RemoteEndPoint.Port == Http.Port && info.RemoteEndPoint.Address.Equals(Http.Address)));
-
-        if (ipInUse)
-            AddressInUse?.Invoke(this, EventArgs.Empty);
-
-        return ipInUse;
-    }
-
-    private void InitSocket(WsSocket socket)
-    {
-        socket.IgnoreExtensions = true;
-        socket.Opened += BehaviorOnOpened;
-        socket.Closed += BehaviorOnClosed;
-        socket.Message += BehaviorOnMessage;
-    }
-
-    private void BehaviorOnOpened(object? sender, EventArgs eventArgs)
-    {
-        var connectionsCountChanged = false;
+        KeyValuePair<WsSocket, Task>[] opened;
         lock (_openedLock)
-        {
-            if (sender is WsSocket s && !_opened.Contains(s))
-            {
-                _opened.Add(s);
-                connectionsCountChanged = true;
-            }
-        }
-        if (connectionsCountChanged)
-            RaisePropertyChanged(nameof(ConnectionsCount));
+            opened = _opened.ToArray();
 
-        ClientConnected?.Invoke(sender, eventArgs);
+        foreach (var (socket, _) in opened)
+            socket.Close();
+
+        var all = Task.WhenAll(opened.Select(x => x.Value));
+        await Task.WhenAny(all, Task.Delay(timeout)).ConfigureAwait(false);
+
+        foreach (var (socket, completion) in opened)
+            if (!completion.IsCompleted)
+                socket.Abort();
     }
 
-    private void BehaviorOnClosed(object? sender, CloseEventArgs closeEventArgs)
+    private List<WsSocket> GetSockets()
     {
-        if (sender is WsSocket b)
-        {
-            b.Closed -= BehaviorOnClosed;
-            b.Opened -= BehaviorOnOpened;
-            b.Message -= BehaviorOnMessage;
-        }
-
-        ClientDisconnected?.Invoke(sender, closeEventArgs);
-
-        bool connectionsCountChanged;
         lock (_openedLock)
-        {
-            connectionsCountChanged = _opened.Remove((sender as WsSocket)!);
-        }
-        if (connectionsCountChanged)
-            RaisePropertyChanged(nameof(ConnectionsCount));
+            return _opened.Keys.ToList();
     }
 
-    private void BehaviorOnMessage(object? sender, MessageEventArgs e)
-    {
-        Message?.Invoke(sender, e);
-    }
-
-    #endregion
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    protected virtual void RaisePropertyChanged([CallerMemberName] string propertyName = null!)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
+    private void SocketOnMessage(object? sender, string data) => Message?.Invoke(sender, data);
 }

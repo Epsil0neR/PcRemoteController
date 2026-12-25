@@ -21,9 +21,6 @@ using RemoteController.WinUi.ViewModels.Pages;
 using RemoteController.WinUi.ViewModels.Pages.SoundDevices;
 using RemoteController.WinUi.Views;
 using RemoteController.WinUi.Views.Pages;
-using System.Security.Authentication;
-using System.Security.Cryptography.X509Certificates;
-using WebSocketSharp.Server;
 using WindowsInput;
 
 namespace RemoteController.WinUi.Initialization;
@@ -89,8 +86,7 @@ internal static class ServiceCollectionConfigurator
     public static IServiceCollection AddWebHosting(this IServiceCollection services, IConfiguration configuration)
     {
         return services
-            .AddSingleton(s => Factories.HttpServer(s, s.GetRequiredService<IWritableOptions<ServerOptions>>()))
-            .AddSingleton<WsServer>(Factories.WsServer)
+            .AddSingleton<WsServer>()
             .AddSingleton<WsService>(Factories.WsService)
             .AddHostedServiceSingleton<WebHosting>()
             ;
@@ -120,60 +116,6 @@ internal static class ServiceCollectionConfigurator
 
 internal static class Factories
 {
-    public static HttpServer HttpServer(IServiceProvider services, IWritableOptions<ServerOptions> options)
-    {
-        var logger = services.GetRequiredService<ILogger<HttpServer>>();
-        var http = new HttpServer(options.Value.Port, true)
-        {
-            KeepClean = true,
-            Log =
-            {
-                Output = (data, s) =>
-                {
-                    var level = data.Level switch
-                    {
-                        WebSocketSharp.LogLevel.Trace => LogLevel.Debug,
-                        WebSocketSharp.LogLevel.Debug => LogLevel.Debug,
-                        WebSocketSharp.LogLevel.Info => LogLevel.Information,
-                        WebSocketSharp.LogLevel.Warn => LogLevel.Warning,
-                        WebSocketSharp.LogLevel.Error => LogLevel.Error,
-                        WebSocketSharp.LogLevel.Fatal => LogLevel.Critical,
-                        _ => LogLevel.None
-                    };
-                    var m = data.Caller?.GetMethod();
-                    var separator = data.Message.Contains(Environment.NewLine) ? Environment.NewLine : " | ";
-                    var text = $"{m?.DeclaringType?.Name ?? "unknown"}.{m?.Name ?? "unknown"}{separator}{data.Message}";
-                    logger.Log(level, text);
-                }
-            }
-        };
-        var certPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "RemoteController.pfx");
-        if (File.Exists(certPath))
-        {
-            var certPass = "{0x719dca02,0xb331,0x45fb,{0xb8,0xd1,0xbb,0x39,0xec,0x5d,0x39,0x8b}}";
-            var cert = new X509Certificate2(certPath, certPass);
-            http.SslConfiguration.ServerCertificate = cert;
-            http.SslConfiguration.EnabledSslProtocols = SslProtocols.Tls12;
-        }
-
-#if DEBUG
-        http.DocumentRootPath = "../../../../../Web"; // Works with unpackaged.
-#else
-            http.DocumentRootPath = "./Web";
-#endif
-        //http.OnGet += Http.OnGetSinglePage;
-        return http;
-    }
-
-    public static WsServer WsServer(IServiceProvider services)
-    {
-        var httpServer = services.GetRequiredService<HttpServer>();
-        var server = new WsServer(httpServer, "/Testing");
-        //server.ClientConnected += ServerOnClientConnected;
-
-        return server;
-    }
-
     public static InformersManager InformersManager(IServiceProvider services)
     {
         var manager = new InformersManager();
