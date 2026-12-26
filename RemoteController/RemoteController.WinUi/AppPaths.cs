@@ -13,6 +13,8 @@ public static class AppPaths
     /// </summary>
     public static string AppData { get; } = Path.Combine(AppContext.BaseDirectory, "AppData");
 
+    public static string DatabaseFile { get; } = Path.Combine(AppData, "remotecontroller.db");
+
     public static string Logs { get; } = Path.Combine(AppContext.BaseDirectory, "Logs");
 
     public static string LogFile { get; } = Path.Combine(Logs, "All.log");

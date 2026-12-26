@@ -1,6 +1,7 @@
 ﻿using Epsiloner.WinUi.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using RemoteController.Data;
 using RemoteController.Informer;
 using RemoteController.Manipulator;
 using RemoteController.Manipulator.Contexts;
@@ -81,6 +82,10 @@ internal static class ServiceCollectionConfigurator
         .AddSingleton<FoldersPage>()
         .AddSingleton<GenericPage>()
         .AddTransient<ShellPage>();
+
+    public static IServiceCollection AddDatabase(this IServiceCollection services) => services
+        .AddAppDatabase(AppPaths.DatabaseFile)
+        .AddHostedServiceSingleton<DatabaseHostedService>();
 
     public static IServiceCollection AddWebHosting(this IServiceCollection services, IConfiguration configuration)
     {

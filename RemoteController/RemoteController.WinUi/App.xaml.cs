@@ -79,6 +79,8 @@ public partial class App
                     .AddViewModels()
                     .AddViews()
 
+                    // Must be before web hosting, which needs database to be ready.
+                    .AddDatabase()
                     .AddWebHosting(context.Configuration)
                     .AddInformers(context.Configuration)
                     ;
@@ -99,6 +101,8 @@ public partial class App
 #endif
                     // Web server logs every request on Information level.
                     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
+                    // Database logs every query on Information level.
+                    .MinimumLevel.Override("Microsoft.EntityFrameworkCore", Serilog.Events.LogEventLevel.Warning)
                     // Start and stop failures are already logged by App and WebHosting. Host would log them on every retry.
                     .MinimumLevel.Override("Microsoft.Extensions.Hosting.Internal.Host", Serilog.Events.LogEventLevel.Fatal)
                     .WriteTo.File(

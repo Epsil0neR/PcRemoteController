@@ -70,6 +70,7 @@
 		<PackageReference Include="WinUIEx" Version="2.5.0" />
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="..\RemoteController.Data\RemoteController.Data.csproj" />
 		<ProjectReference Include="..\RemoteController.Informer\RemoteController.Informer.csproj" />
 		<ProjectReference Include="..\RemoteController.Manipulator\RemoteController.Manipulator.csproj" />
 		<ProjectReference Include="..\RemoteController.WebSocket\RemoteController.WebSocket.csproj" />

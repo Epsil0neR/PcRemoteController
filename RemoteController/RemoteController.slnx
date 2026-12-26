@@ -24,6 +24,7 @@
     </Project>
   </Folder>
   <Project Path="RemoteController.Core/RemoteController.Core.csproj" />
+  <Project Path="RemoteController.Data/RemoteController.Data.csproj" />
   <Project Path="RemoteController.Informer/RemoteController.Informer.csproj" />
   <Project Path="RemoteController.Manipulator/RemoteController.Manipulator.csproj" />
   <Project Path="RemoteController.WebSocket/RemoteController.WebSocket.csproj" />
