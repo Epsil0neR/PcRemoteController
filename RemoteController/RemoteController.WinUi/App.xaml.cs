@@ -101,15 +101,32 @@ public partial class App
                     .MinimumLevel.Override("Microsoft.AspNetCore", Serilog.Events.LogEventLevel.Warning)
                     // Start and stop failures are already logged by App and WebHosting. Host would log them on every retry.
                     .MinimumLevel.Override("Microsoft.Extensions.Hosting.Internal.Host", Serilog.Events.LogEventLevel.Fatal)
-                    .WriteTo.File("Logs/All.log", fileSizeLimitBytes: 100*1024*1024) //Limit: 100 Mb
+                    .WriteTo.File(
+                        AppPaths.LogFile,
+                        fileSizeLimitBytes: 10 * 1024 * 1024, // Limit: 10 Mb per file
+                        rollOnFileSizeLimit: true,
+                        retainedFileCountLimit: 5)
                     //.ReadFrom.Configuration(context.Configuration)
                     ;
             })
             .Build();
 
         _logger = GetService<ILogger<App>>();
+        CreateAppDataFolder();
 
         GetService<IAppNotificationService>().Initialize();
+    }
+
+    private void CreateAppDataFolder()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.AppData);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogCritical(e, "User data can not be saved, folder is not writable: {Path}", AppPaths.AppData);
+        }
     }
 
     private void App_UnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)

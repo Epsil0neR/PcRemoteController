@@ -68,16 +68,28 @@ public partial class SettingsViewModel : ObservableObject
     [RelayCommand]
     private void OpenLogsFolder()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Logs"); //TODO: This is copied from App.xaml.cs configuration. Find a better way to retrieve path to logs folder.
-        Process.Start("explorer.exe", path);
+        Process.Start("explorer.exe", AppPaths.Logs);
     }
 
     [RelayCommand]
     private void OpenLogFile()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Logs", "All.log"); //TODO: This is copied from App.xaml.cs configuration. Find a better way to retrieve path to logs file.
+        var logFile = GetLatestLogFile();
+        if (logFile is null)
+            return;
+
         var app = GetVSCodePath() ?? "notepad.exe";
-        Process.Start(app, path);
+        Process.Start(app, $"\"{logFile}\"");
+    }
+
+    private static string? GetLatestLogFile()
+    {
+        if (!Directory.Exists(AppPaths.Logs))
+            return null;
+
+        return Directory.EnumerateFiles(AppPaths.Logs, "All*.log")
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
     }
 
     /// <summary>

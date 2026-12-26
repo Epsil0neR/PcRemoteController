@@ -1,38 +1,24 @@
-﻿using Microsoft.Extensions.Options;
-
-using RemoteController.WinUi.Contracts.Services;
+﻿using RemoteController.WinUi.Contracts.Services;
 using RemoteController.WinUi.Core.Contracts.Services;
 using RemoteController.WinUi.Core.Helpers;
 using RemoteController.WinUi.Helpers;
-using RemoteController.WinUi.Models;
 using Windows.Storage;
 
 namespace RemoteController.WinUi.Services;
 
 public class LocalSettingsService : ILocalSettingsService
 {
-    private const string _defaultApplicationDataFolder = "RemoteController.WinUi/ApplicationData";
-    private const string _defaultLocalSettingsFile = "LocalSettings.json";
+    private const string LocalSettingsFile = "LocalSettings.json";
 
     private readonly IFileService _fileService;
-    private readonly LocalSettingsOptions _options;
-
-    private readonly string _localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    private readonly string _applicationDataFolder;
-    private readonly string _localsettingsFile;
 
     private IDictionary<string, object> _settings;
 
     private bool _isInitialized;
 
-    public LocalSettingsService(IFileService fileService, IOptions<LocalSettingsOptions> options)
+    public LocalSettingsService(IFileService fileService)
     {
         _fileService = fileService;
-        _options = options.Value;
-
-        _applicationDataFolder = Path.Combine(_localApplicationData, _options.ApplicationDataFolder ?? _defaultApplicationDataFolder);
-        _localsettingsFile = _options.LocalSettingsFile ?? _defaultLocalSettingsFile;
-
         _settings = new Dictionary<string, object>();
     }
 
@@ -40,7 +26,7 @@ public class LocalSettingsService : ILocalSettingsService
     {
         if (!_isInitialized)
         {
-            _settings = await Task.Run(() => _fileService.Read<IDictionary<string, object>>(_applicationDataFolder, _localsettingsFile)) ?? new Dictionary<string, object>();
+            _settings = await Task.Run(() => _fileService.Read<IDictionary<string, object>>(AppPaths.AppData, LocalSettingsFile)) ?? new Dictionary<string, object>();
 
             _isInitialized = true;
         }
@@ -80,7 +66,7 @@ public class LocalSettingsService : ILocalSettingsService
 
             _settings[key] = await Json.StringifyAsync(value);
 
-            await Task.Run(() => _fileService.Save(_applicationDataFolder, _localsettingsFile, _settings));
+            await Task.Run(() => _fileService.Save(AppPaths.AppData, LocalSettingsFile, _settings));
         }
     }
 }

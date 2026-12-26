@@ -34,7 +34,6 @@ internal static class ServiceCollectionConfigurator
     /// <param name="context"></param>
     /// <returns></returns>
     public static IServiceCollection ConfigureOptions(this IServiceCollection services, HostBuilderContext context) => services
-        .ConfigureWritable<LocalSettingsOptions>(context)
         .ConfigureWritable<GeneralOptions>(context)
         .ConfigureWritable<ServerOptions>(context)
         .ConfigureWritable<FileSystemOptions>(context)
